@@ -6,6 +6,16 @@
 **Classificação:** Documentação Técnica de Engenharia de Software (Nível Staff / Senior Lead)  
 **Data:** 27 de Setembro de 2026  
 
+## Teste o sistema
+**email:** teste@gmail.com //operador
+**senha:** 123456
+
+**email:** gestor@gmail.com //gestor/avaliador
+**senha:** 123456
+
+**email:** analista@gmail.com //analista
+**senha:** 123456
+
 ---
 
 ## 1. VISÃO GERAL EXECUTIVA & ARQUITETURA DE SISTEMA
