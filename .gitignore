@@ -1,0 +1,85 @@
+# ==========================================
+# .gitignore — Sistema Web APR Vetria
+# ==========================================
+
+# --- 1. SEGURANÇA E CREDENCIAIS (CRÍTICO) ---
+# Chaves privadas, Service Accounts do Google/Firebase
+*serviceAccount*.json
+*serviceAccountKey*.json
+*credentials*.json
+*firebase-adminsdk*.json
+*.pem
+*.key
+
+# Variáveis de ambiente e segredos locais
+.env
+.env.*
+.env.local
+*.env
+.runtimeconfig.json
+
+# Script de criação de admin com credenciais em plain text
+seed_admin.js
+
+# --- 2. SCRIPTS LOCAIS DE DEPLOY & AUTOMAÇÃO ---
+# Scripts batch e powershell com caminhos locais e dados da conta
+*.bat
+*.ps1
+deploy_apr_vetria.ps1
+deploy_vetria.ps1
+login_e_deploy.ps1
+deploy_firebase.bat
+publicar_apr_vetria.bat
+publicar_vetria_system.bat
+
+# --- 3. DADOS, PLANILHAS E EXTRATOS LOCAIS ---
+# Planilhas da operação (podem conter nomes, matrículas e dados de campo)
+*.xlsx
+*.xls
+*.csv
+peri.xlsx
+Permissão de Trabalho.xlsx
+
+# Arquivos JSON temporários e extrações brutas de planilhas
+peri_extracted.json
+pt_extracted.json
+pt_catalog.json
+
+# --- 4. VERSÕES DE TESTE / DEMO ---
+apr_demo.html
+apr_demo_app.js
+
+# --- 5. DEPENDÊNCIAS E LIBS LOCAIS ---
+node_modules/
+vendor/
+
+# --- 6. FIREBASE & LOGS ---
+.firebase/
+.firebaserc
+firebase.json
+firestore.rules
+firestore.indexes.json
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- 7. ARQUIVOS DE SISTEMA E IDES ---
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+._*
+
+# Editores / IDEs
+.vscode/
+.idea/
+*.suo
+*.user

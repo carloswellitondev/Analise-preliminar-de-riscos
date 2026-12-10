@@ -1,0 +1,2002 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>APR | Análise Preliminar de Riscos - Vetorial Mineração</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- QRCode.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- html2pdf.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Firebase SDKs (via Firebase Hosting auto-config) -->
+    <script src="/__/firebase/10.14.1/firebase-app-compat.js"></script>
+    <script src="/__/firebase/10.14.1/firebase-auth-compat.js"></script>
+    <script src="/__/firebase/10.14.1/firebase-firestore-compat.js"></script>
+    <script src="/__/firebase/10.14.1/firebase-functions-compat.js"></script>
+    <script src="/__/firebase/init.js"></script>
+    <link rel="stylesheet" href="apr_styles.css?v=20261117_01">
+</head>
+<body>
+    <!-- SCREEN: AUTENTICAÇÃO -->
+    <div id="login-screen" class="login-overlay">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="login-brand-icon">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div class="login-badge">VETRIA MINERAÇÃO</div>
+                <h1 class="login-title">APR Digital</h1>
+                <p class="login-subtitle">Sistema de Análise Preliminar de Riscos</p>
+            </div>
+
+            <div class="login-body">
+                <form id="form-login" class="login-form-pane active">
+                    <div class="form-group">
+                        <label for="login-email"><i class="fa-solid fa-envelope"></i> E-mail:</label>
+                        <input type="email" id="login-email" class="form-control" placeholder="seu.email@vetria.com" autocomplete="email" required autofocus>
+                    </div>
+                    <div class="form-group mt-2">
+                        <label for="login-password"><i class="fa-solid fa-lock"></i> Senha:</label>
+                        <input type="password" id="login-password" class="form-control" placeholder="Digite sua senha..." autocomplete="current-password" required>
+                    </div>
+                    <div id="login-error" class="login-error-msg hidden">
+                        <i class="fa-solid fa-circle-exclamation"></i> <span id="login-error-text">Credenciais inválidas. Tente novamente.</span>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg mt-3" style="width: 100%;" id="btn-login-submit">
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i> Entrar no Sistema
+                    </button>
+                    <div id="login-loading" class="login-loading hidden">
+                        <i class="fa-solid fa-spinner fa-spin"></i> Autenticando...
+                    </div>
+                    <p class="login-hint mt-2 text-center">Acesso restrito. Solicite suas credenciais ao Administrador do sistema.</p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-container" id="app-main-container">
+        <!-- Top App Bar -->
+        <header class="app-header">
+            <div class="header-main">
+                <div class="header-brand">
+                    <div class="brand-icon">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <div>
+                        <div class="company-badge">VETRIA MINERAÇÃO</div>
+                        <h1 class="brand-title">APR - Análise Preliminar de Riscos</h1>
+                        <p class="brand-subtitle">Preenchimento diário obrigatório para execução segura de atividades</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <div class="header-user-status" id="header-user-status">
+                        <span id="header-user-badge" class="user-role-badge badge-executante">
+                            <i class="fa-solid fa-user-gear"></i> <span id="header-user-name">Executante</span>
+                        </span>
+                        <span id="session-timer" class="session-timer hidden" title="Tempo restante da sessão">
+                            <i class="fa-solid fa-clock"></i> <span id="session-timer-text">2:00:00</span>
+                        </span>
+                        <button id="btn-logout" class="btn-logout" title="Sair">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                        </button>
+                    </div>
+                    <button id="btn-qr-modal" class="btn-icon" title="Abrir QR Code no Celular">
+                        <i class="fa-solid fa-qrcode"></i>
+                    </button>
+                    <button id="btn-print" class="btn-icon" title="Imprimir / Salvar PDF">
+                        <i class="fa-solid fa-print"></i>
+                    </button>
+                    <button id="btn-save" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-floppy-disk"></i> <span>Salvar APR</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- APR Active / History Bar -->
+            <div class="collaborator-bar" id="collaborator-bar">
+                <div class="collaborator-select-wrapper">
+                    <label for="select-apr"><i class="fa-solid fa-file-shield"></i> APR Ativa:</label>
+                    <select id="select-apr" class="form-select">
+                        <!-- Populated via JS -->
+                    </select>
+                </div>
+                <div class="collaborator-bar-btns">
+                    <button id="btn-new-apr" class="btn btn-outline btn-sm">
+                        <i class="fa-solid fa-plus"></i> <span>Nova APR</span>
+                    </button>
+                    <button id="btn-delete-apr" class="btn btn-danger-outline btn-sm" title="Excluir APR Atual">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs (Mobile-friendly horizontal scroll) -->
+            <nav class="nav-tabs" id="nav-tabs">
+                <button class="nav-tab nav-tab-gestao hidden" id="tab-btn-admin" data-tab="tab-admin">
+                    <i class="fa-solid fa-gauge-high"></i>
+                    <span>Painel de Gestão</span>
+                    <span class="badge badge-admin" id="badge-admin-aprs-count">0</span>
+                </button>
+                <button class="nav-tab nav-tab-admin-only hidden" id="tab-btn-usuarios" data-tab="tab-usuarios">
+                    <i class="fa-solid fa-users-gear"></i>
+                    <span>Usuários</span>
+                </button>
+                <button class="nav-tab nav-tab-analista-only hidden" id="tab-btn-catalogo" data-tab="tab-catalogo">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>Catálogo & Configurações</span>
+                </button>
+                <button class="nav-tab active" data-tab="tab-identificacao">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span>Identificação & Análise Pessoal</span>
+                </button>
+                <button class="nav-tab" data-tab="tab-regras">
+                    <i class="fa-solid fa-file-circle-exclamation"></i>
+                    <span>Permissão de Trabalho (PT)</span>
+                </button>
+                <button class="nav-tab" data-tab="tab-epis">
+                    <i class="fa-solid fa-helmet-safety"></i>
+                    <span>EPIs & Dever de Recusa</span>
+                </button>
+                <button class="nav-tab" data-tab="tab-matriz">
+                    <i class="fa-solid fa-list-ol"></i>
+                    <span>Passos & Riscos</span>
+                    <span class="badge" id="badge-passos-count">0</span>
+                </button>
+                <button class="nav-tab" data-tab="tab-equipe">
+                    <i class="fa-solid fa-users"></i>
+                    <span>Equipe & Assinaturas</span>
+                </button>
+                <button class="nav-tab" data-tab="tab-visualizar">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    <span>Ficha Oficial (A4)</span>
+                </button>
+            </nav>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Toast Banner -->
+            <div id="toast-banner" class="toast-banner hidden">
+                <i class="toast-icon fa-solid fa-circle-check"></i>
+                <span id="toast-msg">Dados salvos com sucesso!</span>
+            </div>
+
+            <!-- Critical Safety Block Warning Banner (Shown if any personal check is 'Não') -->
+            <div id="safety-alert-banner" class="safety-alert-banner hidden">
+                <div class="safety-alert-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <div>
+                    <strong>ATENÇÃO - ATIVIDADE IMPEDIDA DE INICIAR!</strong>
+                    <p>A atividade NÃO DEVE ser executada caso alguma das respostas da Análise Pessoal seja "NÃO". Avise imediatamente a supervisão.</p>
+                </div>
+            </div>
+
+            <!-- TAB ADMIN: PAINEL DO ADMINISTRADOR -->
+            <section id="tab-admin" class="tab-pane">
+                <div class="card">
+                    <div class="card-header bg-admin-header">
+                        <div class="card-header-icon bg-info"><i class="fa-solid fa-chart-line"></i></div>
+                        <div class="admin-header-title-wrap">
+                            <div>
+                                <h2>Painel de Gestão: Todas as APRs Salvas</h2>
+                                <p>Acesso exclusivo para visualização, conferência, impressão e download de PDFs das APRs</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- KPI Cards Grid -->
+                        <div class="admin-kpi-grid">
+                            <div class="kpi-card">
+                                <div class="kpi-icon bg-primary-light"><i class="fa-solid fa-file-shield text-primary"></i></div>
+                                <div class="kpi-info">
+                                    <span class="kpi-label">Total de APRs</span>
+                                    <strong class="kpi-value" id="kpi-total-aprs">0</strong>
+                                </div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-icon bg-info-light"><i class="fa-solid fa-calendar-day text-info"></i></div>
+                                <div class="kpi-info">
+                                    <span class="kpi-label">Criadas Hoje</span>
+                                    <strong class="kpi-value" id="kpi-today-aprs">0</strong>
+                                </div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-icon bg-danger-light"><i class="fa-solid fa-triangle-exclamation text-danger"></i></div>
+                                <div class="kpi-info">
+                                    <span class="kpi-label">Dever de Recusa</span>
+                                    <strong class="kpi-value" id="kpi-recusa-aprs">0</strong>
+                                </div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-icon bg-success-light"><i class="fa-solid fa-map-location-dot text-success"></i></div>
+                                <div class="kpi-info">
+                                    <span class="kpi-label">Áreas / Setores</span>
+                                    <strong class="kpi-value" id="kpi-areas-count">0</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Filtros Avançados -->
+                        <div class="admin-filters-section mt-4">
+                            <div class="form-grid grid-4">
+                                <div class="form-group">
+                                    <label for="admin-filter-search"><i class="fa-solid fa-magnifying-glass"></i> Buscar Atividade/OS:</label>
+                                    <input type="text" id="admin-filter-search" class="form-control" placeholder="Digite para filtrar...">
+                                </div>
+                                <div class="form-group">
+                                    <label for="admin-filter-area"><i class="fa-solid fa-layer-group"></i> Área / Setor:</label>
+                                    <select id="admin-filter-area" class="form-select">
+                                        <option value="todas">Todas as Áreas</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="admin-filter-recusa"><i class="fa-solid fa-hand"></i> Dever de Recusa:</label>
+                                    <select id="admin-filter-recusa" class="form-select">
+                                        <option value="todos">Todos os Status</option>
+                                        <option value="sim">Com Dever de Recusa (Sim)</option>
+                                        <option value="nao">Sem Recusa (Segura)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="admin-filter-data"><i class="fa-solid fa-calendar"></i> Período:</label>
+                                    <select id="admin-filter-data" class="form-select">
+                                        <option value="todas">Todo o Histórico</option>
+                                        <option value="hoje">Apenas Hoje</option>
+                                        <option value="7dias">Últimos 7 Dias</option>
+                                        <option value="30dias">Últimos 30 Dias</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tabela / Lista de APRs Cadastradas -->
+                        <div class="admin-table-wrap mt-4">
+                            <div class="admin-table-header">
+                                <h3><i class="fa-solid fa-table-list"></i> Histórico de APRs Cadastradas</h3>
+                                <span class="admin-table-counter" id="admin-filtered-count">Exibindo 0 de 0</span>
+                            </div>
+                            <div class="admin-aprs-list" id="admin-aprs-list">
+                                <!-- Preenchido dinamicamente via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: GESTÃO DE USUÁRIOS (somente Admin) -->
+            <section id="tab-usuarios" class="tab-pane">
+                <div class="card">
+                    <div class="card-header bg-admin-header">
+                        <div class="card-header-icon bg-info"><i class="fa-solid fa-users-gear"></i></div>
+                        <div class="admin-header-title-wrap">
+                            <div>
+                                <h2>Gestão de Usuários do Sistema</h2>
+                                <p>Cadastro, edição e controle de acessos — exclusivo para Administradores</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Ações -->
+                        <div class="admin-user-actions-bar">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-open-new-user">
+                                <i class="fa-solid fa-user-plus"></i> Novo Usuário
+                            </button>
+                            <span class="admin-table-counter" id="users-count-label">0 usuários cadastrados</span>
+                        </div>
+
+                        <!-- Tabela de Usuários -->
+                        <div class="admin-table-wrap mt-3">
+                            <div class="users-list-table" id="users-list-table">
+                                <!-- Preenchido dinamicamente via JS -->
+                                <div class="empty-admin-state">
+                                    <i class="fa-solid fa-users"></i>
+                                    <p>Carregando usuários...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MODAL: Novo / Editar Usuário -->
+            <div class="modal-backdrop hidden" id="modal-user">
+                <div class="modal-card" style="max-width: 480px;">
+                    <div class="modal-header">
+                        <h3 id="modal-user-title"><i class="fa-solid fa-user-plus"></i> Novo Usuário</h3>
+                        <button class="btn-icon" id="btn-close-user-modal"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label for="user-nome"><i class="fa-solid fa-id-card"></i> Nome Completo:</label>
+                            <input type="text" id="user-nome" class="form-control" placeholder="Nome do usuário..." required>
+                        </div>
+                        <div class="form-group mt-2">
+                            <label for="user-email"><i class="fa-solid fa-envelope"></i> E-mail:</label>
+                            <input type="email" id="user-email" class="form-control" placeholder="email@vetria.com" required>
+                        </div>
+                        <div class="form-group mt-2" id="user-password-group">
+                            <label for="user-password"><i class="fa-solid fa-lock"></i> Senha:</label>
+                            <input type="password" id="user-password" class="form-control" placeholder="Mínimo 6 caracteres..." minlength="6">
+                        </div>
+                        <div class="form-group mt-2">
+                            <label for="user-role"><i class="fa-solid fa-user-tag"></i> Perfil de Acesso:</label>
+                            <select id="user-role" class="form-select">
+                                <option value="executante">Executante — Preenche APRs</option>
+                                <option value="gestor">Gestor — Visualiza e baixa PDFs</option>
+                                <option value="analista">Analista — Gestão de Catálogo & Conteúdo</option>
+                                <option value="admin">Administrador — Gestão completa</option>
+                            </select>
+                        </div>
+                        <div id="user-modal-error" class="login-error-msg hidden mt-2">
+                            <i class="fa-solid fa-circle-exclamation"></i> <span id="user-modal-error-text">Erro ao processar.</span>
+                        </div>
+                        <div id="user-modal-loading" class="login-loading hidden mt-2">
+                            <i class="fa-solid fa-spinner fa-spin"></i> Processando...
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" id="btn-cancel-user-modal">Cancelar</button>
+                        <button class="btn btn-primary" id="btn-save-user">
+                            <i class="fa-solid fa-check"></i> Salvar Usuário
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB CATÁLOGO: GESTÃO DE CATÁLOGOS E CONFIGURAÇÕES (Perfil Analista & Admin) -->
+            <section id="tab-catalogo" class="tab-pane">
+                <div class="card">
+                    <div class="card-header bg-primary-header" style="background: #f0fdfa; border-bottom: 2px solid #0d9488;">
+                        <div class="card-header-icon" style="background: #0d9488; color: #fff;"><i class="fa-solid fa-sliders"></i></div>
+                        <div class="admin-header-title-wrap">
+                            <div>
+                                <h2>Gestão de Catálogo & Configurações de Conteúdo</h2>
+                                <p>Gerenciamento de dados mestres da APR: Passos, Riscos, Efeitos, Controles, Áreas, EPIs/EPCs e Permissões de Trabalho</p>
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <button type="button" id="btn-seed-catalog" class="btn btn-sm btn-outline" style="border-color: #0d9488; color: #0d9488;" title="Recarregar ou semear itens padrão caso a base esteja vazia">
+                                    <i class="fa-solid fa-cloud-arrow-down"></i> Sincronizar Padrões
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Sub-abas do Catálogo -->
+                        <div class="catalogo-tabs-nav">
+                            <button type="button" class="catalogo-tab-btn active" data-pane="cat-pane-passos">
+                                <i class="fa-solid fa-list-check"></i> <span>Passos Padrão (<span id="cat-badge-count-passos">0</span>)</span>
+                            </button>
+                            <button type="button" class="catalogo-tab-btn" data-pane="cat-pane-riscos">
+                                <i class="fa-solid fa-triangle-exclamation"></i> <span>Riscos & Controles (<span id="cat-badge-count-riscos">0</span>)</span>
+                            </button>
+                            <button type="button" class="catalogo-tab-btn" data-pane="cat-pane-areas">
+                                <i class="fa-solid fa-building-shield"></i> <span>Áreas Classificadas (<span id="cat-badge-count-areas">0</span>)</span>
+                            </button>
+                            <button type="button" class="catalogo-tab-btn" data-pane="cat-pane-epis">
+                                <i class="fa-solid fa-vest-patches"></i> <span>EPIs & EPCs (<span id="cat-badge-count-epis">0</span>)</span>
+                            </button>
+                            <button type="button" class="catalogo-tab-btn" data-pane="cat-pane-pt">
+                                <i class="fa-solid fa-file-shield"></i> <span>Atividades PT (<span id="cat-badge-count-pt">0</span>)</span>
+                            </button>
+                            <button type="button" class="catalogo-tab-btn" data-pane="cat-pane-layout">
+                                <i class="fa-solid fa-table-columns"></i> <span>Layout & Seções</span>
+                            </button>
+                            <button type="button" class="catalogo-tab-btn" data-pane="cat-pane-auditoria">
+                                <i class="fa-solid fa-clock-rotate-left"></i> <span>Auditoria (<span id="cat-badge-count-auditoria">0</span>)</span>
+                            </button>
+                        </div>
+
+                        <!-- 1. PANE PASSOS PADRÃO -->
+                        <div id="cat-pane-passos" class="catalogo-pane active mt-3">
+                            <div class="catalogo-toolbar">
+                                <div class="catalogo-toolbar-search">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" id="cat-search-passos" class="form-control form-control-sm" placeholder="Buscar passo padrão...">
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm" id="btn-cat-new-passo">
+                                    <i class="fa-solid fa-plus"></i> Novo Passo Padrão
+                                </button>
+                            </div>
+                            <div id="cat-list-passos" class="catalogo-items-list">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- 2. PANE RISCOS & CONTROLES -->
+                        <div id="cat-pane-riscos" class="catalogo-pane mt-3">
+                            <div class="catalogo-toolbar">
+                                <div class="catalogo-toolbar-search">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" id="cat-search-riscos" class="form-control form-control-sm" placeholder="Buscar risco, efeito ou controle...">
+                                </div>
+                                <div class="filter-group">
+                                    <select id="cat-filter-cat-riscos" class="form-select form-select-sm">
+                                        <option value="todos">Todas Categorias</option>
+                                        <option value="altura">Altura & Quedas</option>
+                                        <option value="eletrico">Elétricos</option>
+                                        <option value="mecanico">Mecânicos & Físicos</option>
+                                        <option value="quimico">Químicos & Ambientais</option>
+                                        <option value="ergonomico">Ergonômicos & Biológicos</option>
+                                        <option value="veiculos">Veículos & Trânsito</option>
+                                    </select>
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm" id="btn-cat-new-risco">
+                                    <i class="fa-solid fa-plus"></i> Novo Risco
+                                </button>
+                            </div>
+                            <div id="cat-list-riscos" class="catalogo-items-list">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- 3. PANE ÁREAS CLASSIFICADAS -->
+                        <div id="cat-pane-areas" class="catalogo-pane mt-3">
+                            <div class="catalogo-toolbar">
+                                <div class="catalogo-toolbar-search">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" id="cat-search-areas" class="form-control form-control-sm" placeholder="Buscar área restrita/classificada...">
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm" id="btn-cat-new-area">
+                                    <i class="fa-solid fa-plus"></i> Nova Área
+                                </button>
+                            </div>
+                            <div id="cat-list-areas" class="catalogo-items-list">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- 4. PANE EPIS & EPCS -->
+                        <div id="cat-pane-epis" class="catalogo-pane mt-3">
+                            <div class="catalogo-toolbar">
+                                <div class="catalogo-toolbar-search">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" id="cat-search-epis" class="form-control form-control-sm" placeholder="Buscar EPI ou EPC...">
+                                </div>
+                                <div class="filter-group">
+                                    <select id="cat-filter-tipo-epis" class="form-select form-select-sm">
+                                        <option value="todos">Todos (EPIs & EPCs)</option>
+                                        <option value="EPI">Apenas EPIs</option>
+                                        <option value="EPC">Apenas EPCs</option>
+                                    </select>
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm" id="btn-cat-new-epi">
+                                    <i class="fa-solid fa-plus"></i> Novo EPI / EPC
+                                </button>
+                            </div>
+                            <div id="cat-list-epis" class="catalogo-items-list">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- 5. PANE PERMISSÃO DE TRABALHO (PT) -->
+                        <div id="cat-pane-pt" class="catalogo-pane mt-3">
+                            <div class="catalogo-toolbar">
+                                <div class="catalogo-toolbar-search">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" id="cat-search-pt" class="form-control form-control-sm" placeholder="Buscar atividade que requer PT...">
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm" id="btn-cat-new-pt">
+                                    <i class="fa-solid fa-plus"></i> Nova Atividade PT
+                                </button>
+                            </div>
+                            <div id="cat-list-pt" class="catalogo-items-list">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- 6. PANE LAYOUT & SEÇÕES -->
+                        <div id="cat-pane-layout" class="catalogo-pane mt-3">
+                            <div class="alert alert-info" style="background: #f0f9ff; border: 1px solid #bae6fd; padding: 12px 16px; border-radius: 6px; font-size: 13px; color: #0369a1; margin-bottom: 16px;">
+                                <i class="fa-solid fa-circle-info"></i> <strong>Controle de Seções & Validação de Layout A4:</strong> Ative ou desative seções e personalize instruções da APR. A paginação oficial da ficha A4 landscape é calculada dinamicamente respeitando as páginas 1 e 2.
+                            </div>
+                            <div id="cat-list-layout" class="catalogo-items-list">
+                                <!-- Config switches for sections -->
+                            </div>
+                        </div>
+
+                        <!-- 7. PANE HISTÓRICO DE AUDITORIA -->
+                        <div id="cat-pane-auditoria" class="catalogo-pane mt-3">
+                            <div class="catalogo-toolbar">
+                                <div class="catalogo-toolbar-search">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" id="cat-search-auditoria" class="form-control form-control-sm" placeholder="Filtrar por usuário, ação ou item...">
+                                </div>
+                                <button type="button" class="btn btn-outline btn-sm" id="btn-refresh-auditoria">
+                                    <i class="fa-solid fa-rotate"></i> Atualizar
+                                </button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="catalogo-audit-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Data / Hora</th>
+                                            <th>Usuário</th>
+                                            <th>Entidade</th>
+                                            <th>Ação</th>
+                                            <th>Detalhes</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="cat-list-auditoria">
+                                        <!-- Populated dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 1: IDENTIFICAÇÃO & ANÁLISE PESSOAL -->
+            <section id="tab-identificacao" class="tab-pane active">
+                <!-- Identificação Básica -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-header-icon"><i class="fa-solid fa-clipboard-list"></i></div>
+                        <div>
+                            <h2>Dados da Atividade e Local</h2>
+                            <p>Informações gerais de controle da Análise Preliminar de Riscos</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-grid grid-3">
+                            <div class="form-group">
+                                <label for="apr-data">Data <span class="required">*</span></label>
+                                <input type="date" id="apr-data" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label for="apr-hora">Hora <span class="required">*</span></label>
+                                <input type="time" id="apr-hora" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label for="apr-empresa">Empresa <span class="required">*</span></label>
+                                <input type="text" id="apr-empresa" class="form-control" placeholder="Ex: Vetria Mineração / Prestador">
+                            </div>
+                        </div>
+
+                        <div class="form-grid grid-3 mt-3">
+                            <div class="form-group">
+                                <label for="apr-area">Área / Setor <span class="required">*</span></label>
+                                <input type="text" id="apr-area" class="form-control" placeholder="Ex: Britagem, Usina, Oficina Mecânica">
+                            </div>
+                            <div class="form-group">
+                                <label for="apr-atividade">Atividade / Evento <span class="required">*</span></label>
+                                <input type="text" id="apr-atividade" class="form-control" placeholder="Descreva a atividade a ser executada...">
+                            </div>
+                            <div class="form-group">
+                                <label for="apr-ist">Número da OS para esta Atividade</label>
+                                <input type="text" id="apr-ist" class="form-control" placeholder="Ex: #12345">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Análise Pessoal (Individual ou da equipe) -->
+                <div class="card mt-4">
+                    <div class="card-header bg-safety-header">
+                        <div class="card-header-icon bg-warning"><i class="fa-solid fa-user-shield"></i></div>
+                        <div>
+                            <h2>Análise Pessoal (Individual ou da Equipe)</h2>
+                            <p class="safety-subtitle">
+                                <i class="fa-solid fa-triangle-exclamation"></i> *A atividade não deve ser executada caso alguma das respostas abaixo seja "NÃO"
+                            </p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="personal-check-grid">
+                            <!-- Check 1 -->
+                            <div class="personal-check-item">
+                                <div class="check-question">
+                                    <i class="fa-solid fa-heart-pulse"></i>
+                                    <span>1. Sinto-me bem para executar a atividade?</span>
+                                </div>
+                                <div class="yes-no-group">
+                                    <label class="btn-toggle-yn yn-sim">
+                                        <input type="radio" name="check_bem" value="Sim" checked>
+                                        <span>SIM</span>
+                                    </label>
+                                    <label class="btn-toggle-yn yn-nao">
+                                        <input type="radio" name="check_bem" value="Não">
+                                        <span>NÃO</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Check 2 -->
+                            <div class="personal-check-item">
+                                <div class="check-question">
+                                    <i class="fa-solid fa-screwdriver-wrench"></i>
+                                    <span>2. As minhas ferramentas estão OK?</span>
+                                </div>
+                                <div class="yes-no-group">
+                                    <label class="btn-toggle-yn yn-sim">
+                                        <input type="radio" name="check_ferramentas" value="Sim" checked>
+                                        <span>SIM</span>
+                                    </label>
+                                    <label class="btn-toggle-yn yn-nao">
+                                        <input type="radio" name="check_ferramentas" value="Não">
+                                        <span>NÃO</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Check 3 -->
+                            <div class="personal-check-item">
+                                <div class="check-question">
+                                    <i class="fa-solid fa-book-open-reader"></i>
+                                    <span>3. Conheço a atividade a ser executada?</span>
+                                </div>
+                                <div class="yes-no-group">
+                                    <label class="btn-toggle-yn yn-sim">
+                                        <input type="radio" name="check_conheco" value="Sim" checked>
+                                        <span>SIM</span>
+                                    </label>
+                                    <label class="btn-toggle-yn yn-nao">
+                                        <input type="radio" name="check_conheco" value="Não">
+                                        <span>NÃO</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Check 4 -->
+                            <div class="personal-check-item">
+                                <div class="check-question">
+                                    <i class="fa-solid fa-location-dot"></i>
+                                    <span>4. As pessoas sabem onde estou?</span>
+                                </div>
+                                <div class="yes-no-group">
+                                    <label class="btn-toggle-yn yn-sim">
+                                        <input type="radio" name="check_sabem_local" value="Sim" checked>
+                                        <span>SIM</span>
+                                    </label>
+                                    <label class="btn-toggle-yn yn-nao">
+                                        <input type="radio" name="check_sabem_local" value="Não">
+                                        <span>NÃO</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Check 5 -->
+                            <div class="personal-check-item">
+                                <div class="check-question">
+                                    <i class="fa-solid fa-certificate"></i>
+                                    <span>5. Estou habilitado e autorizado a executá-la?</span>
+                                </div>
+                                <div class="yes-no-group">
+                                    <label class="btn-toggle-yn yn-sim">
+                                        <input type="radio" name="check_habilitado" value="Sim" checked>
+                                        <span>SIM</span>
+                                    </label>
+                                    <label class="btn-toggle-yn yn-nao">
+                                        <input type="radio" name="check_habilitado" value="Não">
+                                        <span>NÃO</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Check 6 -->
+                            <div class="personal-check-item">
+                                <div class="check-question">
+                                    <i class="fa-solid fa-person-running"></i>
+                                    <span>6. Existe rota de fuga?</span>
+                                </div>
+                                <div class="yes-no-group">
+                                    <label class="btn-toggle-yn yn-sim">
+                                        <input type="radio" name="check_rota_fuga" value="Sim" checked>
+                                        <span>SIM</span>
+                                    </label>
+                                    <label class="btn-toggle-yn yn-nao">
+                                        <input type="radio" name="check_rota_fuga" value="Não">
+                                        <span>NÃO</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Emergência Box -->
+                        <div class="emergency-box mt-4">
+                            <div class="emergency-header">
+                                <i class="fa-solid fa-phone-volume"></i>
+                                <strong>Plano de Ação e Contatos de Emergência</strong>
+                            </div>
+                            <div class="form-grid grid-2 mt-2">
+                                <div class="form-group">
+                                    <label for="apr-emergencia-acionar">No caso de emergência acionar:</label>
+                                    <input class="form-control emergency-input" type="text" value="BRIGADA DE EMERGÊNCIA" disabled readonly>
+                                </div>
+                                <div class="form-group">
+                                    <label for="apr-emergencia-ramal">Rádio:</label>
+                                    <input class="form-control emergency-input" type="text" value="CANAL 1 DO RÁDIO" disabled readonly>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Áreas Classificadas / Restritas & Natureza da Atividade -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <div class="card-header-icon bg-info"><i class="fa-solid fa-door-closed"></i></div>
+                        <div>
+                            <h2>Áreas Classificadas / Restritas</h2>
+                            <p>Classificação do ambiente e enquadramento da atividade</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-grid grid-2">
+                            <!-- Acesso a áreas classificadas / restritas -->
+                            <div>
+                                <label class="form-label-bold">Acesso a Áreas Classificadas / Restritas:</label>
+                                <div class="checkbox-stack mt-2" id="container-areas-restritas">
+                                    <label class="check-box">
+                                        <input type="checkbox" name="area_restrita" value="Área de Rejeitos">
+                                        <div class="check-content">
+                                            <i class="fa-solid fa-water"></i>
+                                            <span>Área de Rejeitos</span>
+                                        </div>
+                                    </label>
+                                    <label class="check-box">
+                                        <input type="checkbox" name="area_restrita" value="Planta de beneficiamento">
+                                        <div class="check-content">
+                                            <i class="fa-solid fa-industry"></i>
+                                            <span>Planta de beneficiamento</span>
+                                        </div>
+                                    </label>
+                                    <label class="check-box">
+                                        <input type="checkbox" name="area_restrita" value="Pátio de estocagem">
+                                        <div class="check-content">
+                                            <i class="fa-solid fa-cubes-stacked"></i>
+                                            <span>Pátio de estocagem</span>
+                                        </div>
+                                    </label>
+                                    <label class="check-box">
+                                        <input type="checkbox" name="area_restrita" value="Sala elétrica – CCM">
+                                        <div class="check-content">
+                                            <i class="fa-solid fa-bolt"></i>
+                                            <span>Sala elétrica – CCM</span>
+                                        </div>
+                                    </label>
+                                    <label class="check-box">
+                                        <input type="checkbox" name="area_restrita" value="Subestações">
+                                        <div class="check-content">
+                                            <i class="fa-solid fa-tower-broadcast"></i>
+                                            <span>Subestações</span>
+                                        </div>
+                                    </label>
+                                    <label class="check-box">
+                                        <input type="checkbox" name="area_restrita" value="Área da lavra">
+                                        <div class="check-content">
+                                            <i class="fa-solid fa-mountain"></i>
+                                            <span>Área da lavra</span>
+                                        </div>
+                                    </label>
+                                    <label class="check-box">
+                                        <input type="checkbox" name="area_restrita" value="Posto de combustível">
+                                        <div class="check-content">
+                                            <i class="fa-solid fa-gas-pump"></i>
+                                            <span>Posto de combustível</span>
+                                        </div>
+                                    </label>
+                                    <label class="check-box">
+                                        <input type="checkbox" name="area_restrita" value="Outros">
+                                        <div class="check-content">
+                                            <i class="fa-solid fa-ellipsis"></i>
+                                            <span>Outros (Especifique)</span>
+                                        </div>
+                                    </label>
+                                    <input type="text" id="area-restrita-outros" class="form-control mt-2 hidden" placeholder="Especifique a outra área classificada / restrita...">
+                                </div>
+                            </div>
+
+                            <!-- Natureza da Atividade -->
+                            <div>
+                                <label class="form-label-bold">Natureza da Atividade:</label>
+                                <div class="radio-stack mt-2">
+                                    <label class="check-box">
+                                        <input type="radio" name="natureza_atividade" value="Há na Matriz de Avaliação de Riscos" checked>
+                                        <div class="check-content">
+                                            <i class="fa-solid fa-check-double"></i>
+                                            <span>Há na Matriz de Avaliação de Riscos</span>
+                                        </div>
+                                    </label>
+                                    <label class="check-box">
+                                        <input type="radio" name="natureza_atividade" value="Não Há na Matriz de Avaliação de Riscos">
+                                        <div class="check-content">
+                                            <i class="fa-solid fa-triangle-exclamation"></i>
+                                            <span>Não Há na Matriz de Avaliação de Riscos (Atividade não rotineira)</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-actions-bar mt-4">
+                    <button type="button" class="btn btn-primary btn-next-tab" data-target="tab-regras">
+                        Próximo: PT & Regras Ambientais <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </section>
+
+            <!-- TAB 2: PT & REGRAS AMBIENTAIS -->
+            <section id="tab-regras" class="tab-pane">
+                <!-- Atividades que requerem PT -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-header-icon bg-warning"><i class="fa-solid fa-file-circle-exclamation"></i></div>
+                        <div>
+                            <h2>Atividades que Requerem PT (Permissão de Trabalho)</h2>
+                            <p>Selecione todas as atividades de alto risco envolvidas na tarefa</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="checkbox-grid grid-3" id="container-pt-items">
+                            <label class="check-box">
+                                <input type="checkbox" name="pt_req" value="Trabalho a quente">
+                                <div class="check-content">
+                                    <i class="fa-solid fa-fire"></i>
+                                    <span>Trabalho a quente</span>
+                                </div>
+                            </label>
+                            <label class="check-box">
+                                <input type="checkbox" name="pt_req" value="Trabalho em altura">
+                                <div class="check-content">
+                                    <i class="fa-solid fa-stairs"></i>
+                                    <span>Trabalho em altura</span>
+                                </div>
+                            </label>
+                            <label class="check-box">
+                                <input type="checkbox" name="pt_req" value="Explosivos">
+                                <div class="check-content">
+                                    <i class="fa-solid fa-burst"></i>
+                                    <span>Explosivos</span>
+                                </div>
+                            </label>
+                            <label class="check-box">
+                                <input type="checkbox" name="pt_req" value="Energias perigosas">
+                                <div class="check-content">
+                                    <i class="fa-solid fa-bolt-lightning"></i>
+                                    <span>Energias perigosas</span>
+                                </div>
+                            </label>
+                            <label class="check-box">
+                                <input type="checkbox" name="pt_req" value="Sustância químicas e perigosas">
+                                <div class="check-content">
+                                    <i class="fa-solid fa-flask-vial"></i>
+                                    <span>Sustância químicas e perigosas</span>
+                                </div>
+                            </label>
+                            <label class="check-box">
+                                <input type="checkbox" name="pt_req" value="Escavação">
+                                <div class="check-content">
+                                    <i class="fa-solid fa-person-digging"></i>
+                                    <span>Escavação</span>
+                                </div>
+                            </label>
+                            <label class="check-box">
+                                <input type="checkbox" name="pt_req" value="Movimentação de carga">
+                                <div class="check-content">
+                                    <i class="fa-solid fa-arrows-up-to-line"></i>
+                                    <span>Movimentação de carga</span>
+                                </div>
+                            </label>
+                            <label class="check-box">
+                                <input type="checkbox" name="pt_req" value="Espaço Confinado">
+                                <div class="check-content">
+                                    <i class="fa-solid fa-dungeon"></i>
+                                    <span>Espaço Confinado</span>
+                                </div>
+                            </label>
+                            <label class="check-box">
+                                <input type="checkbox" name="pt_req" value="Outros">
+                                <div class="check-content">
+                                    <i class="fa-solid fa-ellipsis"></i>
+                                    <span>Outros (Especifique)</span>
+                                </div>
+                            </label>
+                        </div>
+                        <div class="form-group mt-3" id="pt-outros-wrapper">
+                            <label for="pt-outros-desc">Outras Atividades que Requerem PT:</label>
+                            <input type="text" id="pt-outros-desc" class="form-control" placeholder="Especifique se houver outra exigência de Permissão de Trabalho...">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-actions-bar mt-4">
+                    <button type="button" class="btn btn-outline btn-prev-tab" data-target="tab-identificacao">
+                        <i class="fa-solid fa-arrow-left"></i> Voltar: Identificação
+                    </button>
+                    <button type="button" class="btn btn-primary btn-next-tab" data-target="tab-epis">
+                        Próximo: EPIs & Dever de Recusa <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </section>
+
+            <!-- TAB 3: EPIS & DIREITO DE RECUSA -->
+            <section id="tab-epis" class="tab-pane">
+                <!-- EPIs Grid -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-header-icon bg-primary"><i class="fa-solid fa-shield-halved"></i></div>
+                        <div>
+                            <h2>Equipamentos de Proteção Individual e Coletiva (EPIs / EPCs)</h2>
+                            <p>Marque todos os equipamentos obrigatórios para a realização segura desta tarefa</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Subseção 1: EPIs -->
+                        <div class="section-title-custom mb-3" style="font-weight: 700; color: #0f172a; font-size: 1.05rem; display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-vest" style="color: #0d9488;"></i> <span>EPIs - Equipamentos de Proteção Individual</span>
+                        </div>
+                        <div class="epis-selection-grid" id="container-epis-items">
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Botina de segurança" checked>
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-shoe-prints"></i>
+                                    <span>Botina de segurança</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Botina de PVC">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-shoe-prints"></i>
+                                    <span>Botina de PVC</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Capacete com jugular" checked>
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-hard-hat"></i>
+                                    <span>Capacete com jugular</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Óculos de proteção / incolor / escuro" checked>
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-glasses"></i>
+                                    <span>Óculos de proteção / incolor / escuro</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Óculos sobrepor">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-glasses"></i>
+                                    <span>Óculos sobrepor</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Óculos de Ampla Visão">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-eye"></i>
+                                    <span>Óculos de Ampla Visão</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Protetor Facial">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-head-side-mask"></i>
+                                    <span>Protetor Facial</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Máscara de solda">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-mask"></i>
+                                    <span>Máscara de solda</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Protetor Auditivo" checked>
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-ear-deaf"></i>
+                                    <span>Protetor Auditivo</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Respirador semifacial">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-head-side-mask"></i>
+                                    <span>Respirador semifacial</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Respirador Contra Poeira">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-mask-ventilator"></i>
+                                    <span>Respirador Contra Poeira</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Perneira / Raspa / PVC">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-socks"></i>
+                                    <span>Perneira / Raspa / PVC</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Luva de raspa">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-hand"></i>
+                                    <span>Luva de raspa</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Luva de Vaqueta" checked>
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-mitten"></i>
+                                    <span>Luva de Vaqueta</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Luva de PVC">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-hand"></i>
+                                    <span>Luva de PVC</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Luva nitrílica">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-hand-holding-medical"></i>
+                                    <span>Luva nitrílica</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Luva anti corte">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-hand-fist"></i>
+                                    <span>Luva anti corte</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Luva de cobertura / elétrica">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-hand-sparkles"></i>
+                                    <span>Luva de cobertura / elétrica</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Luva para 300V">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-hand-sparkles"></i>
+                                    <span>Luva para 300V</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Luva isolante de alta tensão">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-bolt"></i>
+                                    <span>Luva isolante de alta tensão</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Mangote de Couro">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-shield"></i>
+                                    <span>Mangote de Couro</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Avental de Couro">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-shirt"></i>
+                                    <span>Avental de Couro</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Jaqueta de couro vagueta">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-vest"></i>
+                                    <span>Jaqueta de couro vagueta</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Capa de chuva">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-cloud-rain"></i>
+                                    <span>Capa de chuva</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Balaclava">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-user-ninja"></i>
+                                    <span>Balaclava</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Cinto de Segurança com 2 talabartes">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-ring"></i>
+                                    <span>Cinto de Seg. c/ 2 talabartes</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Talabarte em corda">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-link"></i>
+                                    <span>Talabarte em corda</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Roupa p/ proteção arco elétrico classe 2">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-user-shield"></i>
+                                    <span>Roupa Arco Elétrico Cl. 2</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Roupa p/ proteção arco elétrico classe 4">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-shield-virus"></i>
+                                    <span>Roupa Arco Elétrico Cl. 4</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epis_sel" value="Capuz Classe 4">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-user-astronaut"></i>
+                                    <span>Capuz Classe 4</span>
+                                </div>
+                            </label>
+                        </div>
+
+                        <!-- Subseção 2: EPCs -->
+                        <div class="section-title-custom mt-4 mb-3" style="font-weight: 700; color: #0f172a; font-size: 1.05rem; display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-shield-cat" style="color: #0d9488;"></i> <span>EPCs - Equipamentos de Proteção Coletiva</span>
+                        </div>
+                        <div class="epis-selection-grid" id="container-epcs-items">
+                            <label class="epi-card">
+                                <input type="checkbox" name="epcs_sel" value="Trava quedas">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-person-falling"></i>
+                                    <span>Trava quedas</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epcs_sel" value="Anel de ancoragem">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-circle-dot"></i>
+                                    <span>Anel de ancoragem</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epcs_sel" value="Linha de vida">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-route"></i>
+                                    <span>Linha de vida</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epcs_sel" value="Guarda corpo e corrimão">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-grip-lines"></i>
+                                    <span>Guarda corpo e corrimão</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epcs_sel" value="Cones">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-traffic-light"></i>
+                                    <span>Cones</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epcs_sel" value="Tela tapume">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-border-all"></i>
+                                    <span>Tela tapume</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epcs_sel" value="Pontaletes">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-bars"></i>
+                                    <span>Pontaletes</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epcs_sel" value="Sistemas de ventilação/exaustão">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-fan"></i>
+                                    <span>Sistemas de ventilação/exaustão</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epcs_sel" value="Extintores e sistemas de combate a incêndio">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-fire-extinguisher"></i>
+                                    <span>Extintores e sist. combate incêndio</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epcs_sel" value="Sistema de aterramento">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-diagram-project"></i>
+                                    <span>Sistema de aterramento</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epcs_sel" value="Dispositivos elétricos">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-plug"></i>
+                                    <span>Dispositivos elétricos</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epcs_sel" value="Cadeado de segurança / Bloqueio LOTO">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-lock"></i>
+                                    <span>Cadeado seg. / Bloqueio LOTO</span>
+                                </div>
+                            </label>
+
+                            <label class="epi-card">
+                                <input type="checkbox" name="epcs_sel" value="Detector de Tensão / Ferramenta Isolante">
+                                <div class="epi-inner">
+                                    <i class="fa-solid fa-tower-broadcast"></i>
+                                    <span>Detector Tensão / Ferr. Isolante</span>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="form-group mt-3">
+                            <label for="epis-outros-desc">Outros Equipamentos / EPCs:</label>
+                            <input type="text" id="epis-outros-desc" class="form-control" placeholder="Especifique outros EPIs ou proteções coletivas necessárias...">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Direito de Recusa -->
+                <div class="card mt-4">
+                    <div class="card-header bg-danger-header">
+                        <div class="card-header-icon bg-danger"><i class="fa-solid fa-hand-dots"></i></div>
+                        <div>
+                            <h2>Dever de Recusa</h2>
+                            <p>Direito garantido a todo trabalhador de paralisar atividade diante de risco grave e iminente</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <label class="form-label-bold">Baseado nos Riscos e Controles citados, o Dever de Recusa é aplicável a esta atividade?</label>
+                        <div class="radio-pill-group mt-2">
+                            <label class="radio-pill">
+                                <input type="radio" name="direito_recusa_aplicavel" value="Não" checked>
+                                <span><i class="fa-solid fa-circle-check"></i> NÃO (Condições Seguras para Iniciar)</span>
+                            </label>
+                            <label class="radio-pill">
+                                <input type="radio" name="direito_recusa_aplicavel" value="Sim">
+                                <span><i class="fa-solid fa-hand"></i> SIM (Atividade Recusada por Risco)</span>
+                            </label>
+                        </div>
+
+                        <div id="recusa-details-box" class="recusa-box mt-3 hidden">
+                            <div class="form-group">
+                                <label for="recusa-motivo">Motivo do Direito de Recusa: <span class="required">*</span></label>
+                                <textarea id="recusa-motivo" class="form-control" rows="2" placeholder="Descreva detalhadamente a condição de risco observada que motivou a recusa..."></textarea>
+                            </div>
+
+                            <div class="form-grid grid-2 mt-3">
+                                <div class="form-group">
+                                    <label>A situação foi solucionada? <span class="required">*</span></label>
+                                    <div class="radio-pill-group">
+                                        <label class="radio-pill">
+                                            <input type="radio" name="recusa_solucionado" value="Sim">
+                                            <span>SIM (Mitigado)</span>
+                                        </label>
+                                        <label class="radio-pill">
+                                            <input type="radio" name="recusa_solucionado" value="Não" checked>
+                                            <span>NÃO (Pendente)</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="recusa-supervisor">Nome e Assinatura da Supervisão:</label>
+                                    <input type="text" id="recusa-supervisor" class="form-control" placeholder="Nome do supervisor responsável pelo parecer">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-actions-bar mt-4">
+                    <button type="button" class="btn btn-outline btn-prev-tab" data-target="tab-regras">
+                        <i class="fa-solid fa-arrow-left"></i> Voltar: Regras
+                    </button>
+                    <button type="button" class="btn btn-primary btn-next-tab" data-target="tab-matriz">
+                        Próximo: Passos da Tarefa & Riscos <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </section>
+
+            <!-- TAB 4: MATRIZ DE RISCOS (PASSOS DA ATIVIDADE, RISCOS E MEDIDAS DE CONTROLE) -->
+            <section id="tab-matriz" class="tab-pane">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-header-icon bg-success"><i class="fa-solid fa-layer-group"></i></div>
+                        <div>
+                            <h2>Matriz de Riscos: Passos da Atividade & Controles</h2>
+                            <p>Planejamento detalhado de cada etapa da tarefa, perigos associados e barreiras preventivas</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Add Step Form -->
+                        <div class="step-add-card">
+                            <div class="step-library-btn-bar">
+                                <h3><i class="fa-solid fa-plus-circle"></i> Adicionar Etapa / Passo da Tarefa</h3>
+                                <button type="button" class="btn-open-step-library" id="btn-open-step-library" title="Selecionar um passo da biblioteca padrão cadastrada pelo Analista">
+                                    <i class="fa-solid fa-book-bookmark"></i> Biblioteca de Passos Padrão
+                                </button>
+                            </div>
+                            <div class="form-grid grid-2 mt-3">
+                                <div class="form-group">
+                                    <label for="step-passo">1. Atividade a ser executada <span class="required">*</span></label>
+                                    <input type="text" id="step-passo" class="form-control" placeholder="Ex: Acessar a plataforma da correia transportadora e inspecionar roletes...">
+                                </div>
+                                <div class="form-group">
+                                    <label for="step-recursos">2. Equipamentos a serem utilizados</label>
+                                    <input type="text" id="step-recursos" class="form-control" placeholder="Ex: Rádio transmissor, chave de boca 19mm, lanterna, caminhão munck ao lado...">
+                                </div>
+                            </div>
+
+                            <!-- SELETOR INTERATIVO DE RISCOS (MATRIZ PERI.XLSX) -->
+                            <div class="risk-catalog-section mt-3">
+                                <div class="risk-catalog-header">
+                                    <div>
+                                        <label class="form-label-bold" style="font-size: 13.5px; color: #0f172a;">
+                                            <i class="fa-solid fa-shield-virus" style="color: #dc2626;"></i> 3. Seleção de Riscos da Atividade (Matriz de Riscos Geral) <span class="required">*</span>
+                                        </label>
+                                        <p style="font-size: 12px; color: #64748b; margin-top: 2px;">
+                                            Clique nos riscos pertinentes a esta etapa. O sistema vincula automaticamente os <strong>Efeitos</strong> e as <strong>Medidas de Controle</strong> da matriz.
+                                        </p>
+                                    </div>
+                                    <div class="risk-selection-counter" id="risk-selected-counter">
+                                        <i class="fa-solid fa-triangle-exclamation"></i> <span>0 riscos selecionados</span>
+                                    </div>
+                                </div>
+
+                                <!-- Barra de Busca & Filtro de Categorias -->
+                                <div class="risk-filters-bar mt-2">
+                                    <div class="risk-search-wrapper">
+                                        <i class="fa-solid fa-magnifying-glass"></i>
+                                        <input type="text" id="risk-search-input" class="form-control" placeholder="🔍 Digite para filtrar (ex: altura, choque, poeira, químico, ruído, queda, prensamento)...">
+                                        <button type="button" id="btn-clear-risk-search" class="btn-clear-search hidden" title="Limpar busca"><i class="fa-solid fa-xmark"></i></button>
+                                    </div>
+                                    <div class="risk-category-pills" id="risk-category-pills">
+                                        <button type="button" class="cat-pill active" data-cat="todos">Todos (43)</button>
+                                        <button type="button" class="cat-pill" data-cat="altura">Altura & Quedas</button>
+                                        <button type="button" class="cat-pill" data-cat="eletrico">Elétricos</button>
+                                        <button type="button" class="cat-pill" data-cat="mecanico">Mecânicos & Físicos</button>
+                                        <button type="button" class="cat-pill" data-cat="quimico">Químicos & Ambientais</button>
+                                        <button type="button" class="cat-pill" data-cat="ergonomico">Ergonômicos & Biológicos</button>
+                                        <button type="button" class="cat-pill" data-cat="veiculos">Veículos & Trânsito</button>
+                                    </div>
+                                </div>
+
+                                <!-- Grid de Cards de Riscos Selecionáveis -->
+                                <div class="risk-cards-scroll-container mt-2">
+                                    <div class="risk-cards-grid" id="risk-cards-grid">
+                                        <!-- Inserido dinamicamente via JS com os 43 riscos da planilha peri.xlsx -->
+                                    </div>
+                                </div>
+
+                                <!-- Painel Dinâmico de Efeitos e Medidas de Controle Automáticas -->
+                                <div class="risk-auto-preview mt-3" id="risk-auto-preview">
+                                    <div class="preview-header">
+                                        <strong><i class="fa-solid fa-list-check"></i> Riscos Selecionados (Cada item gerará uma linha individual na Matriz):</strong>
+                                        <button type="button" id="btn-clear-selected-risks" class="btn btn-sm btn-outline-danger" style="font-size: 11px; padding: 2px 8px;">
+                                            <i class="fa-solid fa-rotate-left"></i> Desmarcar Todos
+                                        </button>
+                                    </div>
+
+                                    <div id="selected-risk-chips" class="selected-risk-chips-wrap">
+                                        <!-- Chips dos riscos selecionados -->
+                                    </div>
+                                    
+                          
+                                </div>
+                            </div>
+
+                            <div class="step-actions mt-3">
+                                <button type="button" id="btn-add-step" class="btn btn-success btn-lg">
+                                    <i class="fa-solid fa-plus-circle"></i> Inserir Passo na Matriz
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Table / Cards List of Steps -->
+                        <div class="steps-table-container mt-4">
+                            <div class="timeline-header">
+                                <h3><i class="fa-solid fa-table-list"></i> Passos Cadastrados na APR</h3>
+                                <button id="btn-clear-steps" class="btn btn-sm btn-outline-danger" title="Limpar todos os passos">
+                                    <i class="fa-solid fa-eraser"></i> Limpar Matriz
+                                </button>
+                            </div>
+
+                            <div id="steps-list" class="steps-list">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-actions-bar mt-4">
+                    <button type="button" class="btn btn-outline btn-prev-tab" data-target="tab-epis">
+                        <i class="fa-solid fa-arrow-left"></i> Voltar: EPIs
+                    </button>
+                    <button type="button" class="btn btn-primary btn-next-tab" data-target="tab-equipe">
+                        Próximo: Equipe & Assinaturas <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </section>
+
+            <!-- TAB 5: EQUIPE & ASSINATURAS DIGITAIS -->
+            <section id="tab-equipe" class="tab-pane">
+                <!-- Participantes cientes -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-header-icon bg-primary"><i class="fa-solid fa-users-gear"></i></div>
+                        <div>
+                            <h2>Participantes Cientes e de Acordo com os Riscos e Controles</h2>
+                            <p>Registro de todos os executantes que participaram do alinhamento da APR</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Add Member Form with Digital Signature -->
+                        <div class="member-add-box">
+                            <div class="form-grid grid-2">
+                                <div class="form-group">
+                                    <label for="member-name">Nome do Colaborador / Executante <span class="required">*</span></label>
+                                    <input type="text" id="member-name" class="form-control" placeholder="Nome completo do executante">
+                                </div>
+                                <div class="form-group">
+                                    <label for="member-empresa">Empresa <span class="required">*</span></label>
+                                    <input type="text" id="member-empresa" class="form-control" placeholder="Ex: Vetria Mineração" value="Vetria Mineração">
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <label class="form-label-bold" style="font-size: 13px; color: #0f172a; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;">
+                                    <span><i class="fa-solid fa-signature" style="color: #2563eb;"></i> Assinatura Digital do Participante <span class="required">*</span></span>
+                                    <button type="button" id="btn-clear-sig-member" class="btn btn-sm btn-outline-secondary" style="font-size: 11px; padding: 2px 8px;">
+                                        <i class="fa-solid fa-eraser"></i> Limpar Assinatura
+                                    </button>
+                                </label>
+                                <div class="signature-canvas-container" style="height: 120px; max-width: 480px;">
+                                    <canvas id="sig-member-pad" width="480" height="120"></canvas>
+                                    <div class="signature-line">
+                                        <span>Assine aqui (Touch ou Mouse)</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-3 text-right">
+                                <button type="button" id="btn-add-member" class="btn btn-primary btn-lg">
+                                    <i class="fa-solid fa-user-check"></i> Adicionar Participante com Assinatura
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Members List Table -->
+                        <div class="members-table-wrap mt-4">
+                            <div id="members-list" class="members-list">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Responsáveis e Assinaturas Finais -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <div class="card-header-icon bg-success"><i class="fa-solid fa-signature"></i></div>
+                        <div>
+                            <h2>Responsáveis pela Liberação da Atividade</h2>
+                            <p>Representante da Equipe de Execução / Dono da Área</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-grid grid-2">
+                            <!-- Líder da Equipe -->
+                            <div class="signature-box-card">
+                                <h3><i class="fa-solid fa-user-tie"></i> Representante da Equipe de Execução</h3>
+                                <div class="form-group mt-2">
+                                    <label for="lider-nome">Nome do Representante da Equipe <span class="required">*</span></label>
+                                    <input type="text" id="lider-nome" class="form-control" placeholder="Nome do Representante">
+                                </div>
+                                <div class="signature-canvas-container mt-2">
+                                    <canvas id="sig-lider-pad" width="400" height="140"></canvas>
+                                    <div class="signature-line"><span>Assinatura do Representante da Equipe</span></div>
+                                </div>
+                                <button type="button" id="btn-clear-sig-lider" class="btn btn-sm btn-outline-secondary mt-2">
+                                    <i class="fa-solid fa-rotate-left"></i> Limpar Assinatura
+                                </button>
+                            </div>
+
+                            <!-- Dono / Representante da Área -->
+                            <div class="signature-box-card">
+                                <h3><i class="fa-solid fa-building-circle-check"></i> Dono / Representante da Área</h3>
+                                <div class="form-group mt-2">
+                                    <label for="dono-area-nome">Nome do Dono/Representante <span class="required">*</span></label>
+                                    <input type="text" id="dono-area-nome" class="form-control" placeholder="Nome do Responsável pela Área">
+                                </div>
+                                <div class="signature-canvas-container mt-2">
+                                    <canvas id="sig-dono-pad" width="400" height="140"></canvas>
+                                    <div class="signature-line"><span>Assinatura do Dono da Área</span></div>
+                                </div>
+                                <button type="button" id="btn-clear-sig-dono" class="btn btn-sm btn-outline-secondary mt-2">
+                                    <i class="fa-solid fa-rotate-left"></i> Limpar Assinatura
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-actions-bar mt-4">
+                    <button type="button" class="btn btn-outline btn-prev-tab" data-target="tab-matriz">
+                        <i class="fa-solid fa-arrow-left"></i> Voltar: Matriz de Riscos
+                    </button>
+                    <button type="button" class="btn btn-success" id="btn-finish-apr">
+                        <i class="fa-solid fa-check-double"></i> Concluir e Visualizar Ficha Oficial (A4)
+                    </button>
+                </div>
+            </section>
+
+            <!-- TAB 6: VISUALIZAR FICHA OFICIAL (A4 & PDF FORMATTED) -->
+            <section id="tab-visualizar" class="tab-pane">
+                <div class="preview-actions no-print">
+                    <div class="preview-actions-left">
+                        <h2>Ficha Oficial da APR (Vetria Mineração)</h2>
+                        <p>Documento oficial formatado fielmente ao layout do PDF para impressão e arquivamento</p>
+                    </div>
+                    <div class="preview-actions-right">
+                        <button type="button" id="btn-download-pdf" class="btn btn-primary">
+                            <i class="fa-solid fa-file-pdf"></i> Baixar PDF (A4)
+                        </button>
+                        <button type="button" onclick="window.print()" class="btn btn-outline">
+                            <i class="fa-solid fa-print"></i> Imprimir
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Official Printable Paper Container (Page 1 & Page 2) -->
+                <div id="official-apr-doc" class="official-doc-paper">
+                    <!-- ================= PÁGINA 1 DA APR ================= -->
+                    <div class="apr-print-page">
+                        <!-- Top Header -->
+                        <table class="apr-official-table apr-header-table">
+                            <tr>
+                                <td style="width: 25%; text-align: center; vertical-align: middle;">
+                                    <div class="vetorial-logo-box">
+                                        <i class="fa-solid fa-mountain-sun"></i>
+                                        <strong>VETRIA</strong>
+                                        <small>MINERAÇÃO</small>
+                                    </div>
+                                </td>
+                                <td colspan="5" style="text-align: center; vertical-align: middle;">
+                                    <h2 class="apr-doc-title">APR - ANÁLISE PRELIMINAR DE RISCOS</h2>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="width: 15%;"><strong>Data:</strong> <span id="doc-data">-</span></td>
+                                <td style="width: 12%;"><strong>Hora:</strong> <span id="doc-hora">-</span></td>
+                                <td style="width: 23%;"><strong>Empresa:</strong> <span id="doc-empresa">-</span></td>
+                                <td style="width: 20%;"><strong>Área:</strong> <span id="doc-area">-</span></td>
+                                <td style="width: 20%;"><strong>Atividade/Evento:</strong> <span id="doc-atividade">-</span></td>
+                                <td style="width: 10%;"><strong>Nº IST:</strong> <span id="doc-ist">-</span></td>
+                            </tr>
+                        </table>
+
+                        <!-- Análise Pessoal & Natureza -->
+                        <table class="apr-official-table" style="margin-top: -1px;">
+                            <tr>
+                                <td style="width: 48%; vertical-align: top; padding: 4px 6px;">
+                                    <div style="font-weight: bold; border-bottom: 1px solid #000; padding-bottom: 2px; margin-bottom: 3px;">
+                                        Análise Pessoal (Individual ou da equipe):
+                                    </div>
+                                    <div class="apr-yn-row"><span>Sinto-me bem para executar a atividade?</span> <strong id="doc-chk-bem">[ ] Sim [ ] Não</strong></div>
+                                    <div class="apr-yn-row"><span>Conheço a atividade a ser executada?</span> <strong id="doc-chk-conheco">[ ] Sim [ ] Não</strong></div>
+                                    <div class="apr-yn-row"><span>Estou habilitado e autorizado a executá-la?</span> <strong id="doc-chk-hab">[ ] Sim [ ] Não</strong></div>
+                                    <div class="apr-yn-row"><span>As minhas ferramentas estão OK?</span> <strong id="doc-chk-ferr">[ ] Sim [ ] Não</strong></div>
+                                    <div class="apr-yn-row"><span>As pessoas sabem onde estou?</span> <strong id="doc-chk-sabem">[ ] Sim [ ] Não</strong></div>
+                                    <div class="apr-yn-row"><span>Existe rota de fuga?</span> <strong id="doc-chk-rota">[ ] Sim [ ] Não</strong></div>
+                                    <div style="font-size: 8.5px; font-style: italic; margin-top: 4px;">
+                                        *A atividade não deve ser executada caso alguma das respostas acima seja "não"
+                                    </div>
+                                    <div style="font-size: 9.5px; border-top: 1px dotted #999; margin-top: 4px; padding-top: 2px;">
+                                        <strong>No caso de emergência acionar:</strong> <span id="doc-emerg-acionar">-</span> | <strong>Ramal:</strong> <span id="doc-emerg-ramal">-</span>
+                                    </div>
+                                </td>
+                                <td style="width: 27%; vertical-align: top; padding: 4px 6px;">
+                                    <div style="font-weight: bold; border-bottom: 1px solid #000; padding-bottom: 2px; margin-bottom: 3px;">
+                                        Áreas Classificadas / Restritas:
+                                    </div>
+                                    <div id="doc-rest-rejeitos">[ ] Área de Rejeitos</div>
+                                    <div id="doc-rest-planta">[ ] Planta de beneficiamento</div>
+                                    <div id="doc-rest-estocagem">[ ] Pátio de estocagem</div>
+                                    <div id="doc-rest-ccm">[ ] Sala elétrica – CCM</div>
+                                    <div id="doc-rest-subestacao">[ ] Subestações</div>
+                                    <div id="doc-rest-lavra">[ ] Área da lavra</div>
+                                    <div id="doc-rest-combustivel">[ ] Posto de combustível</div>
+                                    <div id="doc-rest-outros">[ ] Outros: <span id="doc-rest-outros-txt">-</span></div>
+                                </td>
+                                <td style="width: 25%; vertical-align: top; padding: 4px 6px;">
+                                    <div style="font-weight: bold; border-bottom: 1px solid #000; padding-bottom: 2px; margin-bottom: 3px;">
+                                        Natureza da Atividade:
+                                    </div>
+                                    <div id="doc-nat-ha">[ ] Há na Matriz de Avaliação de Riscos</div>
+                                    <div id="doc-nat-naoha">[ ] Não Há na Matriz de Avaliação de Riscos</div>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Atividade que requerem PT -->
+                        <table class="apr-official-table" style="margin-top: -1px;">
+                            <tr>
+                                <td style="padding: 4px 6px;">
+                                    <div style="font-weight: bold; margin-bottom: 2px;">Atividade que requerem PT - Permissão de Trabalho:</div>
+                                    <div class="apr-flex-wrap" style="gap: 8px 12px; font-size: 8.5px;">
+                                        <span id="doc-pt-quente">[ ] Trabalho a quente</span>
+                                        <span id="doc-pt-altura">[ ] Trabalho em altura</span>
+                                        <span id="doc-pt-explosivos">[ ] Explosivos</span>
+                                        <span id="doc-pt-energias">[ ] Energias perigosas</span>
+                                        <span id="doc-pt-quimicos">[ ] Sustância químicas e perigosas</span>
+                                        <span id="doc-pt-escavacao">[ ] Escavação</span>
+                                        <span id="doc-pt-carga">[ ] Movimentação de carga</span>
+                                        <span id="doc-pt-confinado">[ ] Espaço Confinado</span>
+                                        <span id="doc-pt-outros">[ ] Outros: <span id="doc-pt-outros-txt">______</span></span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Regras Ambientais -->
+
+
+                        <!-- EPIs & Direito de Recusa -->
+                        <table class="apr-official-table" style="margin-top: -1px;">
+                            <tr>
+                                <td style="width: 68%; vertical-align: top; padding: 4px 6px;">
+                                    <div style="font-weight: bold; margin-bottom: 2px; font-size: 9px; color: #0f172a;">EPIs - Equipamentos de Proteção Individual:</div>
+                                    <div class="apr-epis-doc-grid" style="font-size: 7.8px; gap: 1px 4px;">
+                                        <span id="doc-epi-calcado">[ ] Botina de segurança</span>
+                                        <span id="doc-epi-botina-pvc">[ ] Botina de PVC</span>
+                                        <span id="doc-epi-capacete">[ ] Capacete com jugular</span>
+                                        <span id="doc-epi-oculos">[ ] Óculos de proteção</span>
+                                        <span id="doc-epi-sobrepor">[ ] Óculos sobrepor</span>
+                                        <span id="doc-epi-ampla">[ ] Óculos de Ampla Visão</span>
+                                        <span id="doc-epi-facial">[ ] Protetor Facial</span>
+                                        <span id="doc-epi-solda">[ ] Máscara de solda</span>
+                                        <span id="doc-epi-auditivo">[ ] Protetor Auditivo</span>
+                                        <span id="doc-epi-resp-semi">[ ] Respirador semifacial</span>
+                                        <span id="doc-epi-respirador">[ ] Resp. Contra Poeira</span>
+                                        <span id="doc-epi-perneira">[ ] Perneira/Raspa/PVC</span>
+                                        <span id="doc-epi-raspa">[ ] Luva de raspa</span>
+                                        <span id="doc-epi-vaqueta">[ ] Luva de Vaqueta</span>
+                                        <span id="doc-epi-pvc">[ ] Luva de PVC</span>
+                                        <span id="doc-epi-nitrilica">[ ] Luva nitrílica</span>
+                                        <span id="doc-epi-anticorte">[ ] Luva anti corte</span>
+                                        <span id="doc-epi-cobertura">[ ] Luva cobertura/elétr.</span>
+                                        <span id="doc-epi-luva300">[ ] Luva para 300V</span>
+                                        <span id="doc-epi-luva13">[ ] Luva isolante alta tensão</span>
+                                        <span id="doc-epi-mangote">[ ] Mangote de Couro</span>
+                                        <span id="doc-epi-avental">[ ] Avental de Couro</span>
+                                        <span id="doc-epi-jaqueta">[ ] Jaqueta couro vagueta</span>
+                                        <span id="doc-epi-chuva">[ ] Capa de chuva</span>
+                                        <span id="doc-epi-balaclava">[ ] Balaclava</span>
+                                        <span id="doc-epi-cinto">[ ] Cinto Seg. c/ 2 talabartes</span>
+                                        <span id="doc-epi-talabarte-corda">[ ] Talabarte em corda</span>
+                                        <span id="doc-epi-arco2">[ ] Roupa arco elétr. cl. 2</span>
+                                        <span id="doc-epi-arco4">[ ] Roupa arco elétr. cl. 4</span>
+                                        <span id="doc-epi-capuz4">[ ] Capuz Classe 4</span>
+                                    </div>
+                                    <div style="font-weight: bold; margin-top: 4px; margin-bottom: 2px; font-size: 9px; color: #0f172a; border-top: 1px dashed #cbd5e1; padding-top: 2px;">EPCs - Equipamentos de Proteção Coletiva:</div>
+                                    <div class="apr-epis-doc-grid" style="font-size: 7.8px; gap: 1px 4px;">
+                                        <span id="doc-epc-trava-quedas">[ ] Trava quedas</span>
+                                        <span id="doc-epc-ancoragem">[ ] Anel de ancoragem</span>
+                                        <span id="doc-epc-linha-vida">[ ] Linha de vida</span>
+                                        <span id="doc-epc-guarda-corpo">[ ] Guarda corpo / corrimão</span>
+                                        <span id="doc-epc-cones">[ ] Cones</span>
+                                        <span id="doc-epc-tapume">[ ] Tela tapume</span>
+                                        <span id="doc-epc-pontaletes">[ ] Pontaletes</span>
+                                        <span id="doc-epc-ventilacao">[ ] Sist. ventilação/exaustão</span>
+                                        <span id="doc-epc-extintores">[ ] Extintores / Sist. Incêndio</span>
+                                        <span id="doc-epc-aterramento">[ ] Sistema de aterramento</span>
+                                        <span id="doc-epc-dispositivos">[ ] Dispositivos elétricos</span>
+                                        <span id="doc-epc-cadeado">[ ] Cadeado seg. / LOTO</span>
+                                        <span id="doc-epc-detector">[ ] Detector tensão / Ferr. isol.</span>
+                                        <span id="doc-epi-outros" style="grid-column: span 2;">[ ] Outros: <span id="doc-epi-outros-txt">______</span></span>
+                                    </div>
+                                </td>
+                                <td style="width: 32%; vertical-align: top; padding: 4px 6px;">
+                                    <div style="font-weight: bold; margin-bottom: 2px;">Direito de Recusa:</div>
+                                    <div style="font-size: 8.5px;">Baseado nos Riscos e Controles citados (no verso desta APR) o Dever de Recusa é aplicável a esta atividade?</div>
+                                    <div style="margin: 4px 0; font-weight: bold;" id="doc-recusa-status">[ ] Sim [ ] Não</div>
+                                    <div style="font-size: 9px; min-height: 35px;">
+                                        <strong>Motivo:</strong> <span id="doc-recusa-motivo">-</span>
+                                    </div>
+                                    <div style="border-top: 1px solid #000; padding-top: 2px; font-size: 9px; margin-top: 4px;">
+                                        <strong>Solucionado?</strong> <span id="doc-recusa-soluc">[ ] Sim [ ] Não</span>
+                                    </div>
+                                    <div style="font-size: 9px; margin-top: 2px;">
+                                        <strong>Supervisão:</strong> <span id="doc-recusa-superv">-</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <!-- ================= PÁGINA 2 DA APR (VERSO / RISCOS & ASSINATURAS) ================= -->
+                    <div class="apr-print-page" style="margin-top: 20px;">
+                        <table class="apr-official-table" style="font-size: 9px;">
+                            <thead>
+                                <tr style="background: #e2e8f0; text-align: center; font-weight: bold;">
+                                    <th style="width: 4%;">IT</th>
+                                    <th style="width: 26%;">Passos da Atividade / Tarefa</th>
+                                    <th style="width: 25%;">Lista de Recursos / Equipamentos / Interface com outras Atividades</th>
+                                    <th style="width: 22%;">Riscos</th>
+                                    <th style="width: 23%;">Medidas de Controle</th>
+                                </tr>
+                            </thead>
+                            <tbody id="doc-table-steps-body">
+                                <!-- Populated dynamically (18 rows) -->
+                            </tbody>
+                        </table>
+
+                        <!-- Participantes Header -->
+                        <div style="border: 1px solid #000; border-top: none; background: #e2e8f0; font-weight: bold; text-align: center; font-size: 9.5px; padding: 2px;">
+                            PARTICIPANTES CIENTES E DE ACORDO COM OS RISCOS E CONTROLES
+                        </div>
+
+                        <!-- Participantes Grid Table -->
+                        <table class="apr-official-table" style="margin-top: -1px; font-size: 9px;">
+                            <thead>
+                                <tr style="background: #f1f5f9; text-align: center;">
+                                    <th style="width: 22%;">Nomes</th>
+                                    <th style="width: 14%;">Assinatura</th>
+                                    <th style="width: 14%;">Empresa</th>
+                                    <th style="width: 22%;">Nomes</th>
+                                    <th style="width: 14%;">Assinatura</th>
+                                    <th style="width: 14%;">Empresa</th>
+                                </tr>
+                            </thead>
+                            <tbody id="doc-table-members-body">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="3" style="padding: 6px;">
+                                        <strong>Dono/Representante da Área:</strong> <span id="doc-dono-area-nome">-</span>
+                                        <div class="doc-sig-box-inner" id="doc-dono-sig-img"></div>
+                                    </td>
+                                    <td colspan="3" style="padding: 6px;">
+                                        <strong>Representante da Equipe:</strong> <span id="doc-lider-nome">-</span>
+                                        <div class="doc-sig-box-inner" id="doc-lider-sig-img"></div>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL: QR CODE ACCESS -->
+    <div id="modal-qr" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-qrcode"></i> Acesso Mobile da APR via QR Code</h3>
+                <button class="btn-close-modal" id="btn-close-qr"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body text-center">
+                <p class="mb-3">Aponte a câmera do celular para preencher a APR diretamente em campo no smartphone:</p>
+                <div class="qr-wrapper">
+                    <div id="qrcode-container"></div>
+                </div>
+                <div class="qr-url-box mt-3">
+                    <input type="text" id="qr-current-url" class="form-control" readonly>
+                    <button id="btn-copy-url" class="btn btn-outline btn-sm mt-2">
+                        <i class="fa-solid fa-copy"></i> Copiar Link
+                    </button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="btn-close-qr-2">Fechar</button>
+                <button class="btn btn-primary" id="btn-print-qr">
+                    <i class="fa-solid fa-print"></i> Imprimir Placa da APR
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: NOVA APR -->
+    <div id="modal-new-apr" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-plus-circle"></i> Criar Nova APR Diária</h3>
+                <button class="btn-close-modal" id="btn-close-new-apr"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="modal-apr-atividade">Atividade / Evento <span class="required">*</span></label>
+                    <input type="text" id="modal-apr-atividade" class="form-control" placeholder="Ex: Manutenção preventiva do alimentador de sapatas">
+                </div>
+                <div class="form-group mt-3">
+                    <label for="modal-apr-area">Área / Setor <span class="required">*</span></label>
+                    <input type="text" id="modal-apr-area" class="form-control" placeholder="Ex: Britagem Secundária">
+                </div>
+                <div class="form-grid grid-2 mt-3">
+                    <div class="form-group">
+                        <label for="modal-apr-data">Data</label>
+                        <input type="date" id="modal-apr-data" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="modal-apr-hora">Hora</label>
+                        <input type="time" id="modal-apr-hora" class="form-control">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="btn-cancel-new-apr">Cancelar</button>
+                <button class="btn btn-primary" id="btn-confirm-new-apr">Criar e Iniciar APR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: BIBLIOTECA DE PASSOS PADRÃO (Executante) -->
+    <div id="modal-step-library" class="modal-overlay hidden">
+        <div class="modal-card" style="max-width: 650px;">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-book-bookmark"></i> Biblioteca de Passos Padrão</h3>
+                <button class="btn-close-modal" id="btn-close-step-lib"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group mb-3">
+                    <input type="text" id="step-lib-search" class="form-control" placeholder="🔍 Digite para pesquisar passos da biblioteca...">
+                </div>
+                <div id="step-lib-list" class="catalogo-items-list" style="max-height: 380px; overflow-y: auto;">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="btn-cancel-step-lib">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: EDITAR / CRIAR ITEM DO CATÁLOGO (Analista) -->
+    <div id="modal-catalogo-item" class="modal-overlay hidden">
+        <div class="modal-card" style="max-width: 600px;">
+            <div class="modal-header">
+                <h3 id="modal-cat-title"><i class="fa-solid fa-pen-to-square"></i> Item do Catálogo</h3>
+                <button class="btn-close-modal" id="btn-close-cat-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="modal-cat-type">
+                <input type="hidden" id="modal-cat-id">
+
+                <!-- Campo 1: Nome / Passo / Risco -->
+                <div class="form-group" id="group-cat-nome">
+                    <label id="lbl-cat-nome" for="modal-cat-nome">Nome / Descrição <span class="required">*</span></label>
+                    <textarea id="modal-cat-nome" class="form-control" rows="2" placeholder="Informe o texto..."></textarea>
+                </div>
+
+                <!-- Campo 2: Recursos / Equipamentos Padrão (para passos) -->
+                <div class="form-group mt-3" id="group-cat-recursos">
+                    <label for="modal-cat-recursos">Equipamentos / Recursos Padrão:</label>
+                    <input type="text" id="modal-cat-recursos" class="form-control" placeholder="Ex: Rádio transmissor, chave de fenda, etc.">
+                </div>
+
+                <!-- Campo 3: Categoria (para riscos) -->
+                <div class="form-group mt-3" id="group-cat-categoria">
+                    <label for="modal-cat-categoria">Categoria do Risco:</label>
+                    <select id="modal-cat-categoria" class="form-select">
+                        <option value="altura">Altura & Quedas</option>
+                        <option value="eletrico">Elétricos</option>
+                        <option value="mecanico">Mecânicos & Físicos</option>
+                        <option value="quimico">Químicos & Ambientais</option>
+                        <option value="ergonomico">Ergonômicos & Biológicos</option>
+                        <option value="veiculos">Veículos & Trânsito</option>
+                    </select>
+                </div>
+
+                <!-- Campo 4: Ícone FontAwesome (para riscos e EPIs) -->
+                <div class="form-group mt-3" id="group-cat-icone">
+                    <label for="modal-cat-icone">Ícone FontAwesome (ex: fa-bolt, fa-glasses, fa-hard-hat):</label>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <input type="text" id="modal-cat-icone" class="form-control" placeholder="fa-solid fa-shield">
+                        <div id="modal-cat-icone-preview" style="width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; background: #f1f5f9; border-radius: 4px; font-size: 16px;">
+                            <i class="fa-solid fa-shield"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Campo 5: Tipo EPI / EPC (para EPIs) -->
+                <div class="form-group mt-3" id="group-cat-tipo-epi">
+                    <label for="modal-cat-tipo-epi">Tipo:</label>
+                    <select id="modal-cat-tipo-epi" class="form-select">
+                        <option value="EPI">EPI (Equipamento de Proteção Individual)</option>
+                        <option value="EPC">EPC (Equipamento de Proteção Coletiva)</option>
+                    </select>
+                </div>
+
+                <!-- Campo 6: Efeito Vinculado (para riscos) -->
+                <div class="form-group mt-3" id="group-cat-efeito">
+                    <label for="modal-cat-efeito">Efeito do Risco (Vínculo Automático):</label>
+                    <textarea id="modal-cat-efeito" class="form-control" rows="2" placeholder="Ex: Queimaduras, choque elétrico, fatalidade..."></textarea>
+                </div>
+
+                <!-- Campo 7: Medidas de Controle Vinculadas (para riscos) -->
+                <div class="form-group mt-3" id="group-cat-controles">
+                    <label for="modal-cat-controles">Medidas de Controle / Barreiras (Vínculo Automático):</label>
+                    <textarea id="modal-cat-controles" class="form-control" rows="3" placeholder="Ex: Desenergização; bloqueio e etiquetagem LOTO; uso de EPI..."></textarea>
+                </div>
+
+                <!-- Campo 8: Status Ativo / Inativo (Soft delete) -->
+                <div class="form-group mt-3">
+                    <label class="checkbox-label" style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="modal-cat-ativo" checked>
+                        <span><strong>Item Ativo</strong> (disponível para novas APRs)</span>
+                    </label>
+                </div>
+
+                <div id="cat-modal-error" class="login-error-msg hidden mt-2">
+                    <i class="fa-solid fa-circle-exclamation"></i> <span id="cat-modal-error-text">Erro ao processar.</span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="btn-cancel-cat-modal">Cancelar</button>
+                <button class="btn btn-primary" id="btn-save-cat-item">
+                    <i class="fa-solid fa-check"></i> Salvar no Catálogo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="apr_app.js?v=20261117_01"></script>
+</body>
+</html>
